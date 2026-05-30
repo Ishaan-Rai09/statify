@@ -18,6 +18,7 @@ import { CreditCard, LogOut, Trash2, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { useSubscription } from "@/contexts/subscription-context"
+import { useAuth } from "@/contexts/auth-context"
 import { toast } from "sonner"
 
 interface ProfileClientProps {
@@ -29,6 +30,7 @@ interface ProfileClientProps {
 
 export function ProfileClient({ user }: ProfileClientProps) {
   const { isPro, tier, downgradeToFree, refresh } = useSubscription()
+  const { signOut } = useAuth()
   const [isDeleting, setIsDeleting] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isDowngrading, setIsDowngrading] = useState(false)
@@ -40,7 +42,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
     setIsLoggingOut(true)
 
     try {
-      await fetch("/api/auth/signout", { method: "POST" })
+      await signOut()
     } catch (error) {
       console.error("Logout error:", error)
     }

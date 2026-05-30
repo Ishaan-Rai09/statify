@@ -1,7 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react"
-import { supabase } from "@/lib/supabase/client"
+import { createContext, useContext, useEffect, useState, ReactNode } from "react"
 
 export type Tier = "free" | "pro"
 
@@ -37,111 +36,22 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const fetchSubscription = useCallback(async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
+  const refresh = async () => {
+    setSubscription(null)
+    setIsLoading(false)
+  }
 
-      if (!user) {
-        setSubscription(null)
-        setIsLoading(false)
-        return
-      }
+  const upgradeToPro = async () => {
+    setSubscription((current) => (current ? { ...current, tier: "pro" } : current))
+  }
 
-      // Try to get existing subscription
-      const { data, error } = await supabase
-        .from("subscriptions")
-        .select("*")
-        .eq("user_id", user.id)
-        .single()
-
-      if (error && error.code !== "PGRST116") {
-        // PGRST116 = no rows returned (user doesn't have subscription yet)
-        console.error("[SubscriptionContext] Fetch error:", error)
-      }
-
-      if (data) {
-        setSubscription(data as Subscription)
-      } else {
-        // Create default free subscription for new users
-        const { data: newSub, error: insertError } = await supabase
-          .from("subscriptions")
-          .insert({ user_id: user.id, tier: "free" })
-          .select()
-          .single()
-
-        if (insertError) {
-          console.error("[SubscriptionContext] Insert error:", insertError)
-        } else {
-          setSubscription(newSub as Subscription)
-        }
-      }
-
-      setIsLoading(false)
-    } catch (error) {
-      console.error("[SubscriptionContext] Fetch error:", error)
-      setSubscription(null)
-      setIsLoading(false)
-    }
-  }, [])
-
-  const refresh = useCallback(async () => {
-    setIsLoading(true)
-    await fetchSubscription()
-  }, [fetchSubscription])
-
-  const upgradeToPro = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const { error } = await supabase
-      .from("subscriptions")
-      .update({ tier: "pro" })
-      .eq("user_id", user.id)
-
-    if (error) {
-      console.error("[SubscriptionContext] Upgrade error:", error)
-      throw error
-    }
-
-    await refresh()
-  }, [refresh])
-
-  const downgradeToFree = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const { error } = await supabase
-      .from("subscriptions")
-      .update({ tier: "free" })
-      .eq("user_id", user.id)
-
-    if (error) {
-      console.error("[SubscriptionContext] Downgrade error:", error)
-      throw error
-    }
-
-    await refresh()
-  }, [refresh])
+  const downgradeToFree = async () => {
+    setSubscription((current) => (current ? { ...current, tier: "free" } : current))
+  }
 
   useEffect(() => {
-    fetchSubscription()
-
-    // Listen for auth changes
-    const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        if (session?.user) {
-          await fetchSubscription()
-        } else {
-          setSubscription(null)
-          setIsLoading(false)
-        }
-      }
-    )
-
-    return () => {
-      authSubscription.unsubscribe()
-    }
-  }, [fetchSubscription])
+    setIsLoading(false)
+  }, [])
 
   // Compute derived values
   const isPro = subscription?.tier === "pro"

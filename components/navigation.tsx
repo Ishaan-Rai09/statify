@@ -24,7 +24,7 @@ interface ProfileResponse {
 
 export function Navigation() {
   const pathname = usePathname()
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, signOut } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profile, setProfile] = useState<ProfileResponse | null>(null)
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false)
@@ -56,12 +56,10 @@ export function Navigation() {
 
   const handleSignOut = async () => {
     try {
-      await fetch("/api/auth/signout", { method: "POST" })
+      await signOut()
     } catch (error) {
       console.error("Sign out failed", error)
     }
-
-    window.location.href = "/"
   }
 
   return (

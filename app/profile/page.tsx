@@ -1,18 +1,24 @@
-import { createClient } from "@/lib/supabase/server"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { redirect } from "next/navigation"
 import { ProfileClient } from "./profile-client"
 
 export const dynamic = "force-dynamic"
 
 export default async function ProfilePage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const session = await getServerSession(authOptions)
+  const user = session?.user
 
   if (!user) {
     redirect("/auth/login")
   }
 
-  return <ProfileClient user={user} />
+  return (
+    <ProfileClient
+      user={{
+        id: user.email ?? "",
+        email: user.email ?? "",
+      }}
+    />
+  )
 }
