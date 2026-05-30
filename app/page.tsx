@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { Navigation } from "@/components/navigation"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
@@ -112,3 +113,10 @@ export default function HomePage() {
     </div>
   )
 }
+
+export const metadata: Metadata = {
+  title: "statify",
+  description: "Spotify analytics with premium, shareable listening insights.",
+}
+
+export const revalidate = 3600
